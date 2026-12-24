@@ -9,18 +9,34 @@ Prasyarat: Node.js 20+, MySQL atau MariaDB yang sedang berjalan.
 ```bash
 cd backend
 npm install
-cp .env.example .env      # lalu isi DB_* dan JWT_SECRET
+cp .env.example .env      # lalu isi DB_*
+npm run key:generate      # membuat JWT_SECRET acak dan menulisnya ke .env
 npm run db:migrate        # membuat database dan tabel
-npm run db:seed           # membuat akun admin dan kategori awal
+npm run db:seed           # mengisi akun admin dan kategori
 npm run dev               # http://localhost:4000/api
 ```
 
+## Perintah (npm run ...)
+
 | Perintah | Fungsi |
 |---|---|
-| `npm run dev` | Jalankan dengan auto-restart saat file berubah |
-| `npm start` | Jalankan untuk produksi |
-| `npm run db:migrate` | Buat database dan tabel dari `database/schema.sql` |
-| `npm run db:seed` | Isi akun admin dan kategori (aman diulang) |
+| `dev` | Jalankan dengan auto-restart saat file berubah |
+| `start` | Jalankan untuk produksi |
+| `key:generate` | Buat `JWT_SECRET` acak dan ganti otomatis di `.env` (sesi login lama tidak berlaku) |
+| `db:migrate` | Jalankan migration yang belum pernah dijalankan |
+| `db:rollback` | Batalkan batch migration terakhir |
+| `db:fresh` | Hapus semua tabel, lalu migrate dari awal (**data hilang**) |
+| `db:status` | Lihat migration mana yang sudah/belum dijalankan |
+| `db:seed` | Jalankan semua seeder. Satu saja: `npm run db:seed -- categories` |
+| `db:reset` | `db:fresh` + `db:seed` (kembali ke kondisi awal) |
+| `make:migration -- nama` | Buat file migration baru, mis. `create_comments_table` |
+| `make:seeder -- nama` | Buat file seeder baru |
+
+## Migration dan seeder
+
+- **Migration** (`database/migrations/`) adalah riwayat perubahan struktur database, satu file per perubahan, dijalankan berurutan sesuai nama file. Tiap file punya `up` (terapkan) dan `down` (batalkan). Yang sudah dijalankan dicatat di tabel `migrations`, jadi aman dijalankan berulang.
+- **Seeder** (`database/seeders/`) mengisi data awal (akun admin di `01_users.js`, kategori di `02_categories.js`). Ditulis agar aman diulang.
+- Jangan mengubah migration yang sudah dijalankan. Untuk perubahan baru, buat migration baru dengan `npm run make:migration -- tambah_kolom_x`.
 
 ## Struktur dan alur request
 
@@ -35,7 +51,12 @@ src/
 ├─ controllers/         # ambil request, panggil service, kirim respons
 ├─ services/            # logika bisnis + query database
 ├─ utils/               # AppError, response, slugify
-└─ scripts/             # migrate, seed
+├─ database/            # migrator (runner migration)
+└─ scripts/             # migrate, seed, make, generate-secret
+
+database/
+├─ migrations/          # riwayat perubahan tabel
+└─ seeders/             # data awal
 ```
 
 Alur: `request → route → (rate limit, auth, validasi) → controller → service → database`.
@@ -90,4 +111,4 @@ curl -X POST http://localhost:4000/api/auth/login \
 - **Rate limit**: 300 request/15 menit per IP untuk seluruh API, 10 percobaan/15 menit untuk login.
 - **CORS**: hanya origin di `CORS_ORIGIN` yang diizinkan.
 - Kata sandi disimpan sebagai hash bcrypt, query memakai parameter `?` (anti SQL injection), header keamanan lewat `helmet`.
-- Ganti `JWT_SECRET` dan kata sandi admin sebelum deploy.
+- Jalankan `npm run key:generate` untuk membuat `JWT_SECRET` baru, dan ganti kata sandi admin di `database/seeders/01_users.js` sebelum deploy.

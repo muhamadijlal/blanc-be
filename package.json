@@ -9,8 +9,15 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "db:migrate": "node src/scripts/migrate.js",
-    "db:seed": "node src/scripts/seed.js"
+    "db:migrate": "node src/scripts/migrate.js up",
+    "db:rollback": "node src/scripts/migrate.js down",
+    "db:fresh": "node src/scripts/migrate.js fresh",
+    "db:status": "node src/scripts/migrate.js status",
+    "db:seed": "node src/scripts/seed.js",
+    "db:reset": "node src/scripts/migrate.js fresh && node src/scripts/seed.js",
+    "make:migration": "node src/scripts/make.js migration",
+    "make:seeder": "node src/scripts/make.js seeder",
+    "key:generate": "node src/scripts/generate-secret.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

@@ -1,35 +1,31 @@
-import bcrypt from "bcryptjs";
-import { pool, query } from "../config/database.js";
+import { readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { pool } from "../config/database.js";
 
-// Mengisi data awal: akun admin dan kategori. Aman dijalankan berulang.
-const categories = [
-  ["desain", "Desain"],
-  ["refleksi", "Refleksi"],
-  ["produktivitas", "Produktivitas"],
-  ["teknologi", "Teknologi"],
-  ["perjalanan", "Perjalanan"],
-  ["ide", "Ide"],
-  ["buku", "Buku"],
-];
+// Menjalankan file di database/seeders berurutan.
+//   npm run db:seed                 -> semua seeder
+//   npm run db:seed -- categories   -> hanya seeder yang namanya mengandung "categories"
+// Seeder ditulis agar aman diulang (INSERT ... ON DUPLICATE KEY UPDATE).
 
-// Akun admin awal. Disimpan ke tabel users (kata sandi di-hash dulu).
-// Ganti nilainya di sini sebelum deploy, lalu jalankan ulang `npm run db:seed`.
-const admin = {
-  name: "Muhammad",
-  email: "demo@blanc.id",
-  password: "blanc123",
-};
+const SEEDERS_DIR = new URL("../../database/seeders/", import.meta.url);
+const filter = process.argv[2];
 
-const passwordHash = await bcrypt.hash(admin.password, 10);
-await query(
-  `INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)
-   ON DUPLICATE KEY UPDATE name = VALUES(name), password_hash = VALUES(password_hash)`,
-  [admin.name, admin.email, passwordHash],
-);
+try {
+  const files = (await readdir(fileURLToPath(SEEDERS_DIR)))
+    .filter((file) => file.endsWith(".js") && (!filter || file.includes(filter)))
+    .sort();
 
-for (const [slug, name] of categories) {
-  await query("INSERT INTO categories (slug, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)", [slug, name]);
+  if (files.length === 0) throw new Error(`Seeder${filter ? ` "${filter}"` : ""} tidak ditemukan`);
+
+  for (const file of files) {
+    console.log(`seeding ${file}`);
+    const seeder = await import(new URL(file, SEEDERS_DIR));
+    await seeder.run(pool);
+  }
+  console.log("Selesai.");
+} catch (error) {
+  console.error(`Gagal: ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
 }
-
-console.log(`Seed selesai. Admin: ${admin.email}, ${categories.length} kategori.`);
-await pool.end();
