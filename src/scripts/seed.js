@@ -1,6 +1,5 @@
 import bcrypt from "bcryptjs";
 import { pool, query } from "../config/database.js";
-import { required } from "../config/env.js";
 
 // Mengisi data awal: akun admin dan kategori. Aman dijalankan berulang.
 const categories = [
@@ -13,11 +12,12 @@ const categories = [
   ["buku", "Buku"],
 ];
 
-// Kredensial admin hanya dibaca dari .env, tidak ada nilai bawaan di kode.
+// Akun admin awal. Disimpan ke tabel users (kata sandi di-hash dulu).
+// Ganti nilainya di sini sebelum deploy, lalu jalankan ulang `npm run db:seed`.
 const admin = {
-  name: required("ADMIN_NAME"),
-  email: required("ADMIN_EMAIL"),
-  password: required("ADMIN_PASSWORD"),
+  name: "Muhammad",
+  email: "demo@blanc.id",
+  password: "blanc123",
 };
 
 const passwordHash = await bcrypt.hash(admin.password, 10);
