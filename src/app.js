@@ -1,4 +1,5 @@
 import express from "express";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { corsMiddleware } from "./middlewares/cors.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
@@ -11,6 +12,7 @@ const app = express();
 app.use(helmet()); //                       header keamanan standar
 app.use(corsMiddleware); //                 izin akses dari frontend
 app.use(express.json({ limit: "2mb" })); // membaca body JSON
+app.use(cookieParser()); //                 membaca cookie (refresh token)
 app.use("/api", apiLimiter); //             batasi jumlah request
 app.use("/api", routes); //                 semua route
 

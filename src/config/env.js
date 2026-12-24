@@ -26,7 +26,8 @@ export const env = {
   },
   jwt: {
     secret: required("JWT_SECRET"),
-    expiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
+    accessExpiresIn: process.env.JWT_EXPIRES_IN ?? "15m", // umur access token (pendek)
+    refreshDays: Number(process.env.REFRESH_TOKEN_DAYS ?? 7), // umur refresh token
   },
 };
 

@@ -53,7 +53,9 @@ Format respons:
 | Method | URL | Akses | Fungsi |
 |---|---|---|---|
 | GET | `/api/health` | publik | Cek server hidup |
-| POST | `/api/auth/login` | publik | Login, mengembalikan token JWT |
+| POST | `/api/auth/login` | publik | Login: access token (JWT) di body, refresh token di cookie |
+| POST | `/api/auth/refresh` | cookie | Tukar refresh token dengan access token baru (token diganti) |
+| POST | `/api/auth/logout` | cookie | Cabut refresh token dan hapus cookie |
 | GET | `/api/auth/me` | login | Profil pengguna |
 | GET | `/api/categories` | publik | Daftar kategori |
 | POST / PUT / DELETE | `/api/categories`, `/api/categories/:id` | login | Kelola kategori |
@@ -63,7 +65,17 @@ Format respons:
 | GET | `/api/admin/articles?status=&page=&q=` | login | Semua artikel (termasuk draf) |
 | GET / POST / PUT / DELETE | `/api/admin/articles`, `/api/admin/articles/:id` | login | Kelola artikel |
 
-Endpoint "login" memerlukan header `Authorization: Bearer <token>`.
+Endpoint berakses "login" memerlukan header `Authorization: Bearer <accessToken>`.
+
+## Alur login (access token + refresh token)
+
+1. `POST /auth/login` mengembalikan `accessToken` (JWT, 15 menit) di body, dan menyimpan refresh token (7 hari) di cookie `httpOnly` bernama `refreshToken`.
+2. Frontend memakai access token di header `Authorization` dan menyimpannya di memori (bukan localStorage).
+3. Saat access token habis (respons 401), frontend memanggil `POST /auth/refresh` dengan `credentials: "include"`, lalu mengulang request.
+4. Setiap refresh menghasilkan refresh token baru, dan yang lama langsung tidak berlaku (rotation). Jika token lama dipakai lagi, semua sesi pengguna itu dicabut.
+5. Di database hanya tersimpan hash refresh token (tabel `refresh_tokens`).
+
+Untuk fetch dari frontend: `fetch(url, { credentials: "include" })`. Jika frontend dan API berada di domain yang berbeda saat produksi, cookie perlu `sameSite: "none"` (lihat `auth.controller.js`).
 
 Contoh:
 

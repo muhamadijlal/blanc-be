@@ -10,5 +10,6 @@ export const corsMiddleware = cors({
   },
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true, // izinkan browser mengirim cookie refresh token
   maxAge: 86400,
 });

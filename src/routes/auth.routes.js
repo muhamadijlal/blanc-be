@@ -8,6 +8,8 @@ import { loginSchema } from "../validators/auth.validator.js";
 const router = Router();
 
 router.post("/login", loginLimiter, validate(loginSchema), controller.login);
+router.post("/refresh", controller.refresh);
+router.post("/logout", controller.logout);
 router.get("/me", requireAuth, controller.me);
 
 export default router;
